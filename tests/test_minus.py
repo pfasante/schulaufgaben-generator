@@ -63,9 +63,7 @@ def test_minus_borrow_no():
 
 def test_minus_negative_results_allowed():
     gen = MinusGenerator()
-    params = gen.parse_params(
-        {"range": "100", "count": "30", "negative_results": "true"}
-    )
+    params = gen.parse_params({"range": "100", "count": "30", "negative_results": "true"})
     problems = gen.generate(random.Random(42), params)
     for p in problems:
         a, b = _parse_prompt(p.prompt)

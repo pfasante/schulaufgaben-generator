@@ -54,10 +54,12 @@ def render(worksheet: Worksheet, output_basename: str) -> tuple[Path, Path]:
             typst,
             [
                 "compile",
-                "--root", str(td),
+                "--root",
+                str(td),
                 str(td / "worksheet.typ"),
                 str(worksheet_pdf),
-                "--input", "data=data.json",
+                "--input",
+                "data=data.json",
             ],
             env=env,
         )
@@ -65,10 +67,12 @@ def render(worksheet: Worksheet, output_basename: str) -> tuple[Path, Path]:
             typst,
             [
                 "compile",
-                "--root", str(td),
+                "--root",
+                str(td),
                 str(td / "loesungen.typ"),
                 str(loesungen_pdf),
-                "--input", "data=data.json",
+                "--input",
+                "data=data.json",
             ],
             env=env,
         )

@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from schulaufgaben.generator import register
 from schulaufgaben.problem import Problem
 
-
 KNOWN_PARAMS = frozenset({"rows", "count"})
 
 # U+00B7 MIDDLE DOT — German Grundschule multiplication symbol.
@@ -13,7 +12,7 @@ MULT_SIGN = "·"
 
 @dataclass(frozen=True)
 class EinmaleinsParams:
-    rows: tuple[int, ...]   # which "row" of the multiplication table to draw the first factor from
+    rows: tuple[int, ...]  # which "row" of the multiplication table to draw the first factor from
     count: int
 
 

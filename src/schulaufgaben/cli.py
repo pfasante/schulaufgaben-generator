@@ -1,3 +1,20 @@
+import argparse
+import random
+import sys
+
+import schulaufgaben.generators  # noqa: F401 — populates the registry
+from schulaufgaben.generator import all_names, get
+from schulaufgaben.problem import Section, Worksheet
+from schulaufgaben.render import RendererError, render
+
+SECTION_TITLES = {
+    "plus": "Plus",
+    "minus": "Minus",
+    "einmaleins": "Einmaleins",
+    "division": "Geteilt",
+}
+
+
 class SectionSpecError(ValueError):
     """Raised when a section spec like `type:k=v,k=v` is malformed."""
 
@@ -13,9 +30,7 @@ def parse_section_spec(spec: str) -> tuple[str, dict[str, str]]:
     if body:
         for kv in body.split(","):
             if "=" not in kv:
-                raise SectionSpecError(
-                    f"section {type_!r}: expected k=v, got {kv!r}"
-                )
+                raise SectionSpecError(f"section {type_!r}: expected k=v, got {kv!r}")
             k, _, v = kv.partition("=")
             if not k:
                 raise SectionSpecError(f"section {type_!r}: empty key in {kv!r}")
@@ -25,6 +40,128 @@ def parse_section_spec(spec: str) -> tuple[str, dict[str, str]]:
     return type_, params
 
 
+def build_worksheet(
+    seed: int,
+    klasse: int | None,
+    title: str | None,
+    section_specs: list[str],
+) -> Worksheet:
+    rng = random.Random(seed)
+    sections: list[Section] = []
+    for raw in section_specs:
+        type_, raw_params = parse_section_spec(raw)
+        gen = get(type_)
+        params = gen.parse_params(raw_params)
+        problems = gen.generate(rng, params)
+        sections.append(
+            Section(
+                type=type_,
+                title=SECTION_TITLES.get(type_, type_),
+                problems=problems,
+            )
+        )
+    if title is None:
+        title = " · ".join(s.title or s.type for s in sections)
+    return Worksheet(title=title, klasse=klasse, sections=sections, seed=seed)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="schulaufgaben",
+        description="Generate Grundschule arithmetic worksheets as paired PDFs.",
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
+
+    gen_p = sub.add_parser("generate", help="generate worksheet PDFs")
+    gen_p.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        metavar="NAME",
+        help="output basename (default: schulaufgaben-<seed>)",
+    )
+    gen_p.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="random seed (default: a random 31-bit int)",
+    )
+    gen_p.add_argument(
+        "--klasse",
+        type=int,
+        default=None,
+        choices=(1, 2, 3, 4),
+        help="grade level 1..4 (controls font size and column count)",
+    )
+    gen_p.add_argument("--title", default=None, help="optional sheet title")
+    gen_p.add_argument(
+        "sections",
+        nargs="*",
+        metavar="SECTION",
+        help="one or more section specs: type:k=v,k=v",
+    )
+
+    sub.add_parser("list", help="list registered problem types")
+
+    desc_p = sub.add_parser("describe", help="show parameter schema for a problem type")
+    desc_p.add_argument("type", help="problem type name")
+
+    return parser
+
+
+def _cmd_list() -> int:
+    for name in all_names():
+        print(name)
+    return 0
+
+
+def _cmd_describe(type_: str) -> int:
+    try:
+        gen = get(type_)
+    except KeyError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    print(gen.describe())
+    return 0
+
+
+def _cmd_generate(args: argparse.Namespace) -> int:
+    if not args.sections:
+        print("error: generate requires at least one section spec", file=sys.stderr)
+        return 2
+    seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
+    output_basename = args.output if args.output is not None else f"schulaufgaben-{seed}"
+    try:
+        worksheet = build_worksheet(
+            seed=seed,
+            klasse=args.klasse,
+            title=args.title,
+            section_specs=args.sections,
+        )
+    except (SectionSpecError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    except KeyError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    try:
+        worksheet_pdf, loesungen_pdf = render(worksheet, output_basename)
+    except RendererError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(f"wrote {worksheet_pdf}")
+    print(f"wrote {loesungen_pdf}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Stub — fleshed out in Task 11."""
-    raise NotImplementedError("CLI main is implemented in Task 11")
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    if args.cmd == "list":
+        return _cmd_list()
+    if args.cmd == "describe":
+        return _cmd_describe(args.type)
+    if args.cmd == "generate":
+        return _cmd_generate(args)
+    parser.error(f"unknown command {args.cmd!r}")
+    return 2  # unreachable; argparse exits

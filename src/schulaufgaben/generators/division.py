@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from schulaufgaben.generator import register
 from schulaufgaben.problem import Problem
 
-
 KNOWN_PARAMS = frozenset({"divisor", "count", "with_remainder", "result_max"})
 
 DIV_SIGN = ":"
@@ -36,9 +35,7 @@ class DivisionGenerator:
             raise ValueError(f"division: count must be int, got {raw['count']!r}") from e
         if count < 1:
             raise ValueError(f"division: count must be >= 1, got {count}")
-        with_remainder = _parse_bool(
-            raw.get("with_remainder", "false"), "with_remainder"
-        )
+        with_remainder = _parse_bool(raw.get("with_remainder", "false"), "with_remainder")
         try:
             result_max = int(raw.get("result_max", "10"))
         except ValueError as e:
@@ -127,9 +124,7 @@ def _parse_divisor(raw: str) -> tuple[int, ...]:
     try:
         items = tuple(int(x) for x in raw.split(","))
     except ValueError as e:
-        raise ValueError(
-            f"division: divisor must be int, range, or comma list, got {raw!r}"
-        ) from e
+        raise ValueError(f"division: divisor must be int, range, or comma list, got {raw!r}") from e
     if not items or any(x < 1 for x in items):
         raise ValueError(f"division: divisor entries must be >=1, got {raw!r}")
     return items

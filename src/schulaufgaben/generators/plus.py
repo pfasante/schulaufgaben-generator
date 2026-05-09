@@ -5,7 +5,6 @@ from typing import Literal
 from schulaufgaben.generator import register
 from schulaufgaben.problem import Problem
 
-
 VALID_RANGES = (10, 20, 100, 1000)
 CarryMode = Literal["yes", "no", "mixed"]
 KNOWN_PARAMS = frozenset({"range", "count", "carry"})
@@ -48,8 +47,7 @@ class PlusGenerator:
         capacity = _capacity(params)
         if count > capacity:
             raise ValueError(
-                f"plus: count={count} exceeds capacity {capacity} "
-                f"for range={range_}, carry={carry}"
+                f"plus: count={count} exceeds capacity {capacity} for range={range_}, carry={carry}"
             )
         return params
 

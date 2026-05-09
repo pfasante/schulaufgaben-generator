@@ -5,7 +5,6 @@ from typing import Literal
 from schulaufgaben.generator import register
 from schulaufgaben.problem import Problem
 
-
 VALID_RANGES = (10, 20, 100, 1000)
 BorrowMode = Literal["yes", "no", "mixed"]
 KNOWN_PARAMS = frozenset({"range", "count", "borrow", "negative_results"})
