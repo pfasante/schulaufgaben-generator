@@ -113,10 +113,31 @@ def _carry_matches(a: int, b: int, mode: CarryMode) -> bool:
 
 def _capacity(params: PlusParams) -> int:
     n = params.range_
-    total = (n + 1) * (n + 2) // 2  # pairs (a, b) with a, b >= 0 and a+b <= n
     if params.carry == "mixed":
-        return total
-    return max(1, total // 2)
+        return (n + 1) * (n + 2) // 2  # pairs (a, b) with a, b >= 0 and a+b <= n
+    return _CARRY_CAPACITY[(n, params.carry)]
+
+
+def _compute_carry_capacities() -> dict[tuple[int, str], int]:
+    out: dict[tuple[int, str], int] = {}
+    for r in VALID_RANGES:
+        yes = no = 0
+        for a in range(r + 1):
+            for b in range(r + 1 - a):
+                if _has_carry(a, b):
+                    yes += 1
+                else:
+                    no += 1
+        out[(r, "yes")] = yes
+        out[(r, "no")] = no
+    return out
+
+
+# Exact pair counts per (range, carry) — precomputed once at import.
+# The closed-form heuristic `total // 2` overestimates carry=yes for small ranges
+# (range=10 has 9 carry pairs, not 33), letting parse_params silently accept counts
+# that generate would then fail on. Enumeration is cheap and correct.
+_CARRY_CAPACITY = _compute_carry_capacities()
 
 
 register(PlusGenerator())

@@ -84,6 +84,15 @@ def test_plus_count_exceeds_capacity_raises_in_parse_params():
         gen.parse_params({"range": "10", "count": "9999", "carry": "no"})
 
 
+def test_plus_carry_yes_tight_capacity_caught_in_parse_params():
+    # Regression: range=10 carry=yes has only 9 distinct pairs. parse_params
+    # must reject count=10 *before* generate runs, so the user gets a clean
+    # validation error rather than a runtime sampling failure.
+    gen = PlusGenerator()
+    with pytest.raises(ValueError, match="exceeds"):
+        gen.parse_params({"range": "10", "count": "10", "carry": "yes"})
+
+
 def test_plus_minimal_range_works():
     gen = PlusGenerator()
     params = gen.parse_params({"range": "10", "count": "5"})
