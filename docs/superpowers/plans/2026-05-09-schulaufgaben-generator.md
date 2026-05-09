@@ -595,7 +595,10 @@ class PlusGenerator:
             "  carry: yes|no|mixed    (default mixed)"
         )
 
-    def generate(self, rng: random.Random, params: PlusParams) -> list[Problem]:
+    def generate(self, rng: random.Random, params: object) -> list[Problem]:
+        # Protocol contravariance: Generator.generate accepts `params: object`,
+        # so concrete generators must too. We narrow at the boundary.
+        assert isinstance(params, PlusParams)
         seen: set[tuple[int, int]] = set()
         problems: list[Problem] = []
         max_attempts = max(1000, 200 * params.count)
@@ -882,7 +885,9 @@ class MinusGenerator:
             "  negative_results: bool    (default false; if false, a >= b)"
         )
 
-    def generate(self, rng: random.Random, params: MinusParams) -> list[Problem]:
+    def generate(self, rng: random.Random, params: object) -> list[Problem]:
+        # Protocol contravariance — see plus.py for rationale.
+        assert isinstance(params, MinusParams)
         seen: set[tuple[int, int]] = set()
         problems: list[Problem] = []
         max_attempts = max(1000, 200 * params.count)
@@ -1150,7 +1155,9 @@ class EinmaleinsGenerator:
             "  count: int                                          (required, >=1)"
         )
 
-    def generate(self, rng: random.Random, params: EinmaleinsParams) -> list[Problem]:
+    def generate(self, rng: random.Random, params: object) -> list[Problem]:
+        # Protocol contravariance — see plus.py for rationale.
+        assert isinstance(params, EinmaleinsParams)
         all_pairs = [(r, j) for r in params.rows for j in range(1, 11)]
         rng.shuffle(all_pairs)
         chosen = all_pairs[: params.count]
@@ -1406,7 +1413,9 @@ class DivisionGenerator:
             "  result_max: int                                  (default 10; cap on quotient)"
         )
 
-    def generate(self, rng: random.Random, params: DivisionParams) -> list[Problem]:
+    def generate(self, rng: random.Random, params: object) -> list[Problem]:
+        # Protocol contravariance — see plus.py for rationale.
+        assert isinstance(params, DivisionParams)
         all_pairs: list[tuple[int, int, int]] = []  # (divisor, quotient, remainder)
         for d in params.divisors:
             for q in range(1, params.result_max + 1):
