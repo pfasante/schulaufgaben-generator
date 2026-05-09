@@ -1797,6 +1797,10 @@ def render(worksheet: Worksheet, output_basename: str) -> tuple[Path, Path]:
         # Make Typst output deterministic by pinning the embedded creation timestamp.
         env.setdefault("SOURCE_DATE_EPOCH", "0")
 
+        # Typst joins `--root` with the value of sys.inputs.data when the template
+        # uses it as a file path, so we pass a path relative to --root.
+        # data.json was written into td (which is also --root), so just the basename
+        # is correct here.
         _run(
             typst,
             [
@@ -1804,7 +1808,7 @@ def render(worksheet: Worksheet, output_basename: str) -> tuple[Path, Path]:
                 "--root", str(td),
                 str(td / "worksheet.typ"),
                 str(worksheet_pdf),
-                "--input", f"data={data_path}",
+                "--input", "data=data.json",
             ],
             env=env,
         )
@@ -1815,7 +1819,7 @@ def render(worksheet: Worksheet, output_basename: str) -> tuple[Path, Path]:
                 "--root", str(td),
                 str(td / "loesungen.typ"),
                 str(loesungen_pdf),
-                "--input", f"data={data_path}",
+                "--input", "data=data.json",
             ],
             env=env,
         )
