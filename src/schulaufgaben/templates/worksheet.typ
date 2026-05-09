@@ -1,0 +1,18 @@
+#import "lib.typ": cols-for, font-size-for, footer, header, problem-grid
+
+#let data = json(sys.inputs.data)
+
+#set page(paper: "a4", margin: 1.8cm, footer: footer(data.seed))
+#set text(font: "DejaVu Sans", size: font-size-for(data.klasse))
+
+#header(data.title, data.klasse)
+
+#for section in data.sections {
+  if data.sections.len() > 1 {
+    v(0.4em)
+    text(weight: "bold", size: 1.1em)[#section.title]
+    v(0.3em)
+  }
+  problem-grid(section.problems, cols-for(data.klasse), false)
+  v(1em)
+}
