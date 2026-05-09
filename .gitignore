@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.basedpyright/
+
+# uv / venv
+.venv/
+uv.lock
+
+# Build artefacts
+dist/
+build/
+
+# Generated PDFs (avoid committing personal worksheets)
+*.pdf
+!docs/**/*.pdf
