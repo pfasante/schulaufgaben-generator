@@ -787,6 +787,14 @@ def test_minus_capacity_overrun_raises_in_parse_params():
         gen.parse_params({"range": "10", "count": "9999", "borrow": "yes"})
 
 
+def test_minus_borrow_yes_tight_capacity_caught_in_parse_params():
+    # Regression mirror of plus: small ranges with borrow=yes have few valid
+    # pairs. parse_params must reject impossible counts before generate runs.
+    gen = MinusGenerator()
+    with pytest.raises(ValueError, match="exceeds"):
+        gen.parse_params({"range": "10", "count": "100", "borrow": "yes"})
+
+
 def test_minus_rejects_invalid_range():
     gen = MinusGenerator()
     with pytest.raises(ValueError, match="range"):
@@ -949,13 +957,35 @@ def _borrow_matches(a: int, b: int, mode: BorrowMode) -> bool:
 
 def _capacity(params: MinusParams) -> int:
     n = params.range_
-    if params.negative_results:
-        total = (n + 1) ** 2
-    else:
-        total = (n + 1) * (n + 2) // 2  # pairs with a >= b >= 0, a <= n
     if params.borrow == "mixed":
-        return total
-    return max(1, total // 2)
+        if params.negative_results:
+            return (n + 1) ** 2
+        return (n + 1) * (n + 2) // 2  # pairs with a >= b >= 0, a <= n
+    return _BORROW_CAPACITY[(n, params.borrow, params.negative_results)]
+
+
+def _compute_borrow_capacities() -> dict[tuple[int, str, bool], int]:
+    out: dict[tuple[int, str, bool], int] = {}
+    for r in VALID_RANGES:
+        for neg in (False, True):
+            yes = no = 0
+            if neg:
+                pairs = ((a, b) for a in range(r + 1) for b in range(r + 1))
+            else:
+                pairs = ((a, b) for a in range(r + 1) for b in range(a + 1))
+            for a, b in pairs:
+                if _has_borrow(a, b):
+                    yes += 1
+                else:
+                    no += 1
+            out[(r, "yes", neg)] = yes
+            out[(r, "no", neg)] = no
+    return out
+
+
+# Same fail-fast rationale as plus._CARRY_CAPACITY: closed-form heuristics
+# overestimate the borrow=yes case for small ranges. Enumerate exactly.
+_BORROW_CAPACITY = _compute_borrow_capacities()
 
 
 register(MinusGenerator())
