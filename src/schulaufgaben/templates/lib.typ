@@ -1,11 +1,11 @@
 // Shared layout helpers.
 
 #let font-size-for(klasse) = {
-  if klasse == none { 12pt }
-  else if klasse <= 1 { 15pt }
-  else if klasse <= 2 { 13pt }
-  else if klasse <= 3 { 11pt }
-  else { 10pt }
+  if klasse == none { 11pt }
+  else if klasse <= 1 { 13pt }
+  else if klasse <= 2 { 11pt }
+  else if klasse <= 3 { 10pt }
+  else { 9pt }
 }
 
 #let cols-for(klasse) = {
@@ -57,7 +57,8 @@
 #let problem-grid(problems, cols, with-answers) = {
   grid(
     columns: cols,
-    gutter: 1.2em,
+    column-gutter: 1.2em,
+    row-gutter: 0.6em,
     ..problems.map(p => problem-cell(p.prompt, p.answer, with-answers)),
   )
 }

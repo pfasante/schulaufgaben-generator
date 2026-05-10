@@ -2,17 +2,17 @@
 
 #let data = json(sys.inputs.data)
 
-#set page(paper: "a4", margin: 1.8cm, footer: footer(data.seed, data.generated))
+#set page(paper: "a4", margin: 1.4cm, footer: footer(data.seed, data.generated))
 #set text(font: "DejaVu Sans", size: font-size-for(data.klasse))
 
 #header(data.title, data.klasse)
 
 #for section in data.sections {
   if data.sections.len() > 1 {
-    v(0.4em)
+    v(0.2em)
     text(weight: "bold", size: 1.1em)[#section.title]
-    v(0.3em)
+    v(0.1em)
   }
   problem-grid(section.problems, cols-for(data.klasse), false)
-  v(1em)
+  v(0.4em)
 }
