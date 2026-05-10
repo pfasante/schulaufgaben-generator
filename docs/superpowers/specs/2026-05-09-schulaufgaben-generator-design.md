@@ -6,7 +6,8 @@
 
 ## Goal
 
-Build a stateless command-line tool that produces printable PDF practice sheets for German *Grundschule* (Klasse 1–4) arithmetic. Aimed at a parent or tutor who, with a single shell invocation, gets two paired PDFs: a blank worksheet to hand to the child, and a `-loesungen` answer key.
+Build a stateless command-line tool that produces printable PDF practice sheets for German *Grundschule* (Klasse 1–4) arithmetic.
+Aimed at a parent or tutor who, with a single shell invocation, gets two paired PDFs: a blank worksheet to hand to the child, and a `-loesungen` answer key.
 
 ## Non-goals
 
@@ -23,7 +24,10 @@ Each is a future-spec discussion, not an in-scope cleanup.
 
 ## Primary user & use case
 
-A parent or private tutor wants to print one sheet of arithmetic practice for a Grundschule child. The user is comfortable in a terminal, drives the tool from `zsh`, and treats the output PDFs as one-shot artefacts (print, hand to child, discard). The tool is stateless: no profiles, no history, no config files. Reproducibility comes from `--seed`.
+A parent or private tutor wants to print one sheet of arithmetic practice for a Grundschule child.
+The user is comfortable in a terminal, drives the tool from `zsh`, and treats the output PDFs as one-shot artefacts (print, hand to child, discard).
+The tool is stateless: no profiles, no history, no config files.
+Reproducibility comes from `--seed`.
 
 Representative invocation:
 
