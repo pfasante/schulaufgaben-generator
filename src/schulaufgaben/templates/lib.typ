@@ -32,7 +32,7 @@
 }
 
 #let footer(seed, generated) = {
-  align(right)[#text(size: 0.7em, fill: gray)[seed=#seed · #generated]]
+  align(right)[#text(size: 0.7em, fill: gray)[generated with schulaufgaben-generator · seed=#seed · #generated]]
 }
 
 // Each cell is a (1fr, auto, 1fr) sub-grid: the prompt is right-aligned to its
