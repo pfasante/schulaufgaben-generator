@@ -23,6 +23,18 @@ schulaufgaben generate -o klasse2-uebung --seed 42 --klasse 2 \
 
 Produces `klasse2-uebung.pdf` (blank) and `klasse2-uebung-loesungen.pdf` (filled).
 
+### `--mix`
+
+Pass `--mix` to merge all section problems into a single shuffled list with no
+section headings. Useful when you want one combined practice sheet rather than
+clearly-labelled sections.
+
+```sh
+schulaufgaben generate -o uebung --seed 42 --klasse 2 --mix \
+    plus:range=100,count=15 minus:range=100,count=15 \
+    einmaleins:rows=2-9,count=15 division:divisor=2-9,count=15
+```
+
 ### Other subcommands
 
 ```sh
@@ -39,12 +51,27 @@ Each positional argument to `generate` is one section in the format:
 ```
 
 No spaces inside a section spec. See `schulaufgaben describe <type>` for each
-generator's parameters.
+generator's parameters. Quote any flag value that may contain whitespace
+(e.g. `-o "$(date +%Y-%m-%d)"`); unquoted shell substitution that produces
+multiple words causes the section specs to be misinterpreted.
 
 ## Reproducibility
 
 Pass `--seed N` to lock the output. The same seed and the same section specs
 produce byte-identical PDFs (verified by the test suite).
+
+## Batch printing
+
+`scripts/print-batch.sh` generates N sheets with sequential seeds and prints
+just the worksheets (the Lösungen are discarded) to a CUPS queue.
+
+```sh
+scripts/print-batch.sh              # 5 sheets, klasse 2, seeds 1..5
+scripts/print-batch.sh 10 3         # 10 sheets, klasse 3, seeds 1..10
+scripts/print-batch.sh 5 2 100      # 5 sheets, klasse 2, seeds 100..104
+```
+
+The CUPS queue name is hardcoded in the script — edit it for your printer.
 
 ## Development
 
