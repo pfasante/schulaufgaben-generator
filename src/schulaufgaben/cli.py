@@ -53,6 +53,7 @@ def build_worksheet(
     klasse: int | None,
     title: str | None,
     section_specs: list[str],
+    mix: bool = False,
 ) -> Worksheet:
     rng = random.Random(seed)
     sections: list[Section] = []
@@ -68,6 +69,10 @@ def build_worksheet(
                 problems=problems,
             )
         )
+    if mix and len(sections) > 1:
+        all_problems = [p for s in sections for p in s.problems]
+        rng.shuffle(all_problems)
+        sections = [Section(type="mix", title="Gemischt", problems=all_problems)]
     if title is None:
         title = " · ".join(s.title or s.type for s in sections)
     return Worksheet(title=title, klasse=klasse, sections=sections, seed=seed)
@@ -102,6 +107,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="grade level 1..4 (controls font size and column count)",
     )
     gen_p.add_argument("--title", default=None, help="optional sheet title")
+    gen_p.add_argument(
+        "--mix",
+        action="store_true",
+        help=(
+            "merge all sections into a single shuffled section; suppresses "
+            "section headings on the rendered sheet"
+        ),
+    )
     gen_p.add_argument(
         "sections",
         nargs="*",
@@ -145,6 +158,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             klasse=args.klasse,
             title=args.title,
             section_specs=args.sections,
+            mix=args.mix,
         )
     except (SectionSpecError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)

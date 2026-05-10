@@ -215,3 +215,78 @@ def test_unknown_args_without_section_specs_falls_through_to_argparse(
     assert "unrecognized" in err or "bogus" in err
 
 
+# --mix flag: merge all sections into one randomly-ordered list, no headings.
+
+def test_build_worksheet_mix_combines_into_single_section():
+    ws = build_worksheet(
+        seed=42,
+        klasse=2,
+        title=None,
+        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        mix=True,
+    )
+    assert len(ws.sections) == 1
+    assert len(ws.sections[0].problems) == 6
+    assert ws.sections[0].type == "mix"
+    assert ws.sections[0].title == "Gemischt"
+    prompts = [p.prompt for p in ws.sections[0].problems]
+    assert any("+" in p for p in prompts)
+    assert any("−" in p for p in prompts)  # U+2212
+
+
+def test_build_worksheet_mix_default_title():
+    ws = build_worksheet(
+        seed=42,
+        klasse=2,
+        title=None,
+        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        mix=True,
+    )
+    assert ws.title == "Gemischt"
+
+
+def test_build_worksheet_mix_explicit_title_used():
+    ws = build_worksheet(
+        seed=42,
+        klasse=2,
+        title="Übung 1",
+        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        mix=True,
+    )
+    assert ws.title == "Übung 1"
+
+
+def test_build_worksheet_mix_actually_shuffles():
+    # Same problems, different order between mix=False (concatenated) and mix=True.
+    specs = ["plus:range=100,count=10", "minus:range=100,count=10"]
+    no_mix = build_worksheet(
+        seed=42, klasse=2, title=None, section_specs=specs, mix=False
+    )
+    no_mix_order = [p.prompt for s in no_mix.sections for p in s.problems]
+    mixed = build_worksheet(
+        seed=42, klasse=2, title=None, section_specs=specs, mix=True
+    )
+    mixed_order = [p.prompt for p in mixed.sections[0].problems]
+    assert sorted(no_mix_order) == sorted(mixed_order)
+    assert no_mix_order != mixed_order  # 20 problems, shuffle should always reorder
+
+
+def test_build_worksheet_mix_deterministic():
+    specs = ["plus:range=10,count=5", "minus:range=10,count=5"]
+    a = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True)
+    b = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True)
+    assert a == b
+
+
+def test_build_worksheet_mix_with_single_section_is_passthrough():
+    # mix=True with only one section spec has nothing to mix; output equals mix=False.
+    specs = ["plus:range=10,count=3"]
+    no_mix = build_worksheet(
+        seed=42, klasse=2, title=None, section_specs=specs, mix=False
+    )
+    mixed = build_worksheet(
+        seed=42, klasse=2, title=None, section_specs=specs, mix=True
+    )
+    assert no_mix == mixed
+
+
