@@ -1,11 +1,11 @@
 // Shared layout helpers.
 
 #let font-size-for(klasse) = {
-  if klasse == none { 11pt }
-  else if klasse <= 1 { 13pt }
-  else if klasse <= 2 { 11pt }
-  else if klasse <= 3 { 10pt }
-  else { 9pt }
+  if klasse == none { 12pt }
+  else if klasse <= 1 { 15pt }
+  else if klasse <= 2 { 13pt }
+  else if klasse <= 3 { 11pt }
+  else { 10pt }
 }
 
 #let cols-for(klasse) = {
@@ -15,18 +15,20 @@
   else { 2 }
 }
 
+// Compact one-line metadata row beneath the title: "Klasse N | Name: ___ | Datum: ___".
+// Saves two lines compared to a centred Klasse line + separate Name/Datum row.
 #let header(title, klasse) = {
-  align(center)[#text(weight: "bold", size: 1.4em)[#title]]
-  if klasse != none {
-    align(center)[Klasse #klasse]
-  }
-  v(0.6em)
+  align(center)[#text(weight: "bold", size: 1.15em)[#title]]
+  v(0.3em)
   grid(
-    columns: (1fr, 1fr),
+    columns: (auto, 1fr, 1fr),
+    column-gutter: 1.2em,
+    align: horizon,
+    if klasse != none [Klasse #klasse] else [],
     [Name: #h(0.5em) #box(width: 1fr, repeat[.])],
     [Datum: #h(0.5em) #box(width: 1fr, repeat[.])],
   )
-  v(1em)
+  v(0.6em)
 }
 
 #let footer(seed, generated) = {
