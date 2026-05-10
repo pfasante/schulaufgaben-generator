@@ -1,5 +1,6 @@
 import argparse
 import random
+import re
 import sys
 
 import schulaufgaben.generators  # noqa: F401 — populates the registry
@@ -13,6 +14,13 @@ SECTION_TITLES = {
     "einmaleins": "Einmaleins",
     "division": "Geteilt",
 }
+
+# Section specs always start with a generator-name-shaped token (lowercase
+# letters, underscores, or hyphens) followed by ':'. This is distinctive enough
+# to discriminate from typical typos or shell-split values like timestamps
+# ('00:42:30') or URLs ('URL:...'). Used to recognise specs that argparse
+# rejected as 'unrecognized' so we can emit a more helpful diagnostic.
+_SECTION_SPEC_PATTERN = re.compile(r"^[a-z][a-z_-]*:")
 
 
 class SectionSpecError(ValueError):
@@ -156,7 +164,30 @@ def _cmd_generate(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
-    args = parser.parse_args(argv)
+    args, unknown = parser.parse_known_args(argv)
+    if unknown:
+        lost = [a for a in unknown if _SECTION_SPEC_PATTERN.match(a)]
+        if lost:
+            other = [a for a in unknown if a not in lost]
+            print(
+                "error: section specs lost during argument parsing: "
+                + ", ".join(repr(a) for a in lost),
+                file=sys.stderr,
+            )
+            if other:
+                print(f"  also unrecognized: {' '.join(other)}", file=sys.stderr)
+            print(
+                "hint: this usually means a flag value (e.g. -o or --title) "
+                "contained whitespace that the shell split into multiple tokens.",
+                file=sys.stderr,
+            )
+            print(
+                '  Quote the value, e.g.  -o "name with spaces"  or  '
+                '-o "$(date +%Y-%m-%d)"',
+                file=sys.stderr,
+            )
+            return 2
+        parser.error(f"unrecognized arguments: {' '.join(unknown)}")
     if args.cmd == "list":
         return _cmd_list()
     if args.cmd == "describe":

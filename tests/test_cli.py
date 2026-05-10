@@ -171,3 +171,47 @@ def test_generate_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert rc == 0
     assert (tmp_path / "smoke.pdf").exists()
     assert (tmp_path / "smoke-loesungen.pdf").exists()
+
+
+# Lost-section-spec detection (regression for the obsidian TODO).
+
+def test_lost_section_spec_emits_helpful_error(capsys: pytest.CaptureFixture[str]):
+    # Reproduce the shell-splitting bug: unquoted `-o foo-`date`` produces
+    # multiple words. The early positionals (a, b) fill the `sections` arg
+    # greedily; once `--klasse` interleaves, argparse's plain `parse_args`
+    # treats further positionals as unrecognized — that's where the real
+    # section specs get stranded.
+    rc = main(
+        [
+            "generate",
+            "-o",
+            "name",
+            "a",
+            "b",
+            "--klasse",
+            "2",
+            "plus:range=10,count=3",
+            "minus:range=10,count=3",
+        ]
+    )
+    assert rc != 0
+    err = capsys.readouterr().err.lower()
+    assert "section spec" in err
+    assert "plus:" in err
+    assert "minus:" in err
+    assert "hint" in err
+    assert "quote" in err
+
+
+def test_unknown_args_without_section_specs_falls_through_to_argparse(
+    capsys: pytest.CaptureFixture[str],
+):
+    # When unknown args are NOT section-spec-shaped (e.g. a typo'd flag),
+    # the user gets argparse's default 'unrecognized arguments' error
+    # (via parser.error → SystemExit).
+    with pytest.raises(SystemExit):
+        main(["generate", "--klasse", "2", "--bogus-typo", "plus:range=10,count=3"])
+    err = capsys.readouterr().err.lower()
+    assert "unrecognized" in err or "bogus" in err
+
+
