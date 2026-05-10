@@ -40,11 +40,15 @@
 // space is left-aligned. Because the parent problem-grid uses equal-width
 // columns, identical sub-grids in every cell make the `=` line up across rows
 // and across sections sharing the same klasse.
+//
+// The blank answer slot is a box whose explicit `height: 0.75em` keeps its
+// bottom edge near the row's text baseline instead of the descender, so the
+// stroke aligns with the bottom of the `=` glyph rather than dropping below it.
 #let problem-cell(prompt, answer-text, with-answers) = {
   let answer-content = if with-answers {
     [#answer-text]
   } else {
-    box(width: 3em, stroke: (bottom: 0.5pt))[#h(1pt)]
+    box(width: 3em, height: 0.75em, stroke: (bottom: 0.5pt))
   }
   grid(
     columns: (1fr, auto, 1fr),
