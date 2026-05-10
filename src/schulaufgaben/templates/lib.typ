@@ -60,7 +60,7 @@
   grid(
     columns: cols,
     column-gutter: 1.2em,
-    row-gutter: 0.6em,
+    row-gutter: 1.2em,
     ..problems.map(p => problem-cell(p.prompt, p.answer, with-answers)),
   )
 }
