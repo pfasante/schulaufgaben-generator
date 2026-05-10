@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 import shutil
@@ -36,9 +37,15 @@ def render(worksheet: Worksheet, output_basename: str) -> tuple[Path, Path]:
         for name in ("lib.typ", "worksheet.typ", "loesungen.typ"):
             (td / name).write_text(templates_pkg.joinpath(name).read_text(encoding="utf-8"))
 
+        data = _to_dict(worksheet)
+        # The footer date can't come from Typst's `datetime.today()` because we
+        # pin SOURCE_DATE_EPOCH=0 for byte-determinism (which would resolve to
+        # 1970-01-01). Inject today's date here so it's still deterministic
+        # within a single session but reflects reality.
+        data["generated"] = datetime.date.today().isoformat()
         data_path = td / "data.json"
         data_path.write_text(
-            json.dumps(_to_dict(worksheet), ensure_ascii=False, indent=2),
+            json.dumps(data, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
 

@@ -2,7 +2,7 @@
 
 #let data = json(sys.inputs.data)
 
-#set page(paper: "a4", margin: 1.8cm, footer: footer(data.seed))
+#set page(paper: "a4", margin: 1.8cm, footer: footer(data.seed, data.generated))
 #set text(font: "DejaVu Sans", size: font-size-for(data.klasse))
 
 #header([#data.title — Lösungen], data.klasse)

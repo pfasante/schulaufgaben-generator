@@ -29,8 +29,8 @@
   v(1em)
 }
 
-#let footer(seed) = {
-  align(right)[#text(size: 0.7em, fill: gray)[seed=#seed · #datetime.today().display()]]
+#let footer(seed, generated) = {
+  align(right)[#text(size: 0.7em, fill: gray)[seed=#seed · #generated]]
 }
 
 #let problem-cell(prompt, answer-text, with-answers) = {
