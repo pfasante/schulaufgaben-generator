@@ -15,6 +15,16 @@
   else { 2 }
 }
 
+// Width of each operand column inside problem-cell, sized to fit the widest
+// operand that the worksheet-wide range admits. Falls back to a generous
+// default when range is none (worksheets with only einmaleins/division).
+#let operand-width(range) = {
+  if range == none { 1.6em }
+  else if range <= 10 { 1.0em }     // up to 2 chars: "10"
+  else if range <= 100 { 1.5em }    // up to 3 chars: "100"
+  else { 2.0em }                    // up to 4 chars: "1000"
+}
+
 // Compact one-line metadata row beneath the title: "Klasse N | Name: ___ | Datum: ___".
 // Saves two lines compared to a centred Klasse line + separate Name/Datum row.
 #let header(title, klasse) = {
@@ -46,20 +56,21 @@
 // The blank answer slot is a box whose explicit `height: 0.75em` keeps its
 // bottom edge near the row's text baseline instead of the descender, so the
 // stroke aligns with the bottom of the `=` glyph rather than dropping below it.
-#let problem-cell(prompt, answer-text, with-answers) = {
+#let problem-cell(prompt, answer-text, with-answers, range) = {
   // Don't shadow Typst's built-in `left` / `right` alignment keywords —
   // use `lhs` / `rhs` for the operand strings.
   let parts = prompt.split(" ")
   let lhs = parts.at(0)
   let op = parts.at(1)
   let rhs = parts.at(2)
+  let w = operand-width(range)
   let answer-content = if with-answers {
     [#answer-text]
   } else {
     box(width: 3em, height: 0.75em, stroke: (bottom: 0.5pt))
   }
   grid(
-    columns: (1fr, auto, 1fr, auto, 1fr),
+    columns: (w, auto, w, auto, 3em),
     column-gutter: 0.4em,
     align: (right + horizon, center + horizon, right + horizon, center + horizon, left + horizon),
     [#lhs],
@@ -70,11 +81,11 @@
   )
 }
 
-#let problem-grid(problems, cols, with-answers) = {
+#let problem-grid(problems, cols, with-answers, range) = {
   grid(
     columns: cols,
     column-gutter: 1.2em,
     row-gutter: 1.2em,
-    ..problems.map(p => problem-cell(p.prompt, p.answer, with-answers)),
+    ..problems.map(p => problem-cell(p.prompt, p.answer, with-answers, range)),
   )
 }

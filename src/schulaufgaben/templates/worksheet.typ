@@ -13,6 +13,6 @@
     text(weight: "bold", size: 1.1em)[#section.title]
     v(0.1em)
   }
-  problem-grid(section.problems, cols-for(data.klasse), false)
+  problem-grid(section.problems, cols-for(data.klasse), false, data.at("range_", default: none))
   v(0.4em)
 }
