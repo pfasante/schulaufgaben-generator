@@ -64,32 +64,31 @@
   let op = parts.at(1)
   let rhs = parts.at(2)
   let w = operand-width(range)
+  // The answer column is `1fr` (stretchy), so the writing blank fills the
+  // remainder of the parent column's width — making each cell visually use
+  // its full slot rather than appearing left-clustered or padded. Cross-row
+  // alignment of operator and `=` is preserved because the four leading
+  // columns (lhs, op, rhs, =) are fixed-width and identical across cells.
+  // For the Lösungen, the answer text sits at the left of the same stretchy
+  // column; visually flush with `=`, with empty space to the right.
   let answer-content = if with-answers {
     [#answer-text]
   } else {
-    box(width: 3em, height: 0.75em, stroke: (bottom: 0.5pt))
+    box(width: 100%, height: 0.75em, stroke: (bottom: 0.5pt))
   }
-  // align(center) wraps the fixed-width sub-grid so each cell's content sits
-  // in the middle of its parent column. Without it the content hugs the left
-  // edge and the cells appear visually clustered to one side; with it the
-  // problems are spread evenly across the full page width. Cross-row
-  // operator alignment is preserved because every cell has the same content
-  // width (operand-width is uniform across the worksheet).
-  align(center)[
-    #grid(
-      columns: (w, auto, w, auto, 3em),
-      column-gutter: 0.4em,
-      align: (
-        right + horizon, center + horizon, right + horizon,
-        center + horizon, left + horizon,
-      ),
-      [#lhs],
-      [#op],
-      [#rhs],
-      [=],
-      answer-content,
-    )
-  ]
+  grid(
+    columns: (w, auto, w, auto, 1fr),
+    column-gutter: 0.4em,
+    align: (
+      right + horizon, center + horizon, right + horizon,
+      center + horizon, left + horizon,
+    ),
+    [#lhs],
+    [#op],
+    [#rhs],
+    [=],
+    answer-content,
+  )
 }
 
 #let problem-grid(problems, cols, with-answers, range) = {
