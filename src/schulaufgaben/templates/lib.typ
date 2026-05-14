@@ -69,16 +69,27 @@
   } else {
     box(width: 3em, height: 0.75em, stroke: (bottom: 0.5pt))
   }
-  grid(
-    columns: (w, auto, w, auto, 3em),
-    column-gutter: 0.4em,
-    align: (right + horizon, center + horizon, right + horizon, center + horizon, left + horizon),
-    [#lhs],
-    [#op],
-    [#rhs],
-    [=],
-    answer-content,
-  )
+  // align(center) wraps the fixed-width sub-grid so each cell's content sits
+  // in the middle of its parent column. Without it the content hugs the left
+  // edge and the cells appear visually clustered to one side; with it the
+  // problems are spread evenly across the full page width. Cross-row
+  // operator alignment is preserved because every cell has the same content
+  // width (operand-width is uniform across the worksheet).
+  align(center)[
+    #grid(
+      columns: (w, auto, w, auto, 3em),
+      column-gutter: 0.4em,
+      align: (
+        right + horizon, center + horizon, right + horizon,
+        center + horizon, left + horizon,
+      ),
+      [#lhs],
+      [#op],
+      [#rhs],
+      [=],
+      answer-content,
+    )
+  ]
 }
 
 #let problem-grid(problems, cols, with-answers, range) = {
