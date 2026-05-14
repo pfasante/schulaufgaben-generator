@@ -4,17 +4,19 @@ from dataclasses import dataclass
 from schulaufgaben.generator import register
 from schulaufgaben.problem import Problem
 
-KNOWN_PARAMS = frozenset({"divisor", "count", "with_remainder", "result_max"})
+KNOWN_PARAMS = frozenset({"factors", "count", "with_remainder"})
 
 DIV_SIGN = ":"
 
 
 @dataclass(frozen=True)
 class DivisionParams:
-    divisors: tuple[int, ...]
+    # The set from which both the divisor and the quotient are drawn. The
+    # dividend is computed as divisor * quotient (+ remainder), mirroring how
+    # the einmaleins generator draws both factors from a shared set.
+    factors: tuple[int, ...]
     count: int
     with_remainder: bool
-    result_max: int
 
 
 class DivisionGenerator:
@@ -24,11 +26,11 @@ class DivisionGenerator:
         unknown = set(raw) - KNOWN_PARAMS
         if unknown:
             raise ValueError(f"unknown params for division: {sorted(unknown)}")
-        if "divisor" not in raw:
-            raise ValueError("division: missing required param 'divisor'")
+        if "factors" not in raw:
+            raise ValueError("division: missing required param 'factors'")
         if "count" not in raw:
             raise ValueError("division: missing required param 'count'")
-        divisors = _parse_divisor(raw["divisor"])
+        factors = _parse_factors(raw["factors"])
         try:
             count = int(raw["count"])
         except ValueError as e:
@@ -36,51 +38,40 @@ class DivisionGenerator:
         if count < 1:
             raise ValueError(f"division: count must be >= 1, got {count}")
         with_remainder = _parse_bool(raw.get("with_remainder", "false"), "with_remainder")
-        try:
-            result_max = int(raw.get("result_max", "10"))
-        except ValueError as e:
-            raise ValueError(
-                f"division: result_max must be int, got {raw.get('result_max')!r}"
-            ) from e
-        if result_max < 1:
-            raise ValueError(f"division: result_max must be >= 1, got {result_max}")
         params = DivisionParams(
-            divisors=divisors,
+            factors=factors,
             count=count,
             with_remainder=with_remainder,
-            result_max=result_max,
         )
         capacity = _capacity(params)
         if count > capacity:
             raise ValueError(
                 f"division: count={count} exceeds capacity {capacity} "
-                f"for divisor={raw['divisor']}, result_max={result_max}, "
-                f"with_remainder={with_remainder}"
+                f"for factors={raw['factors']}, with_remainder={with_remainder}"
             )
         return params
 
     def describe(self) -> str:
         return (
-            "division — basic division\n"
-            "  divisor: range '2-9' | list '2,3' | single '7'  (required, all values >=1)\n"
+            "division — basic division (both divisor and quotient drawn from the same set)\n"
+            "  factors: range '2-9' | list '2,3' | single '7'  (required, all values >=1)\n"
             "  count: int                                       (required, >=1)\n"
-            "  with_remainder: bool                             (default false)\n"
-            "  result_max: int                                  (default 10; cap on quotient)"
+            "  with_remainder: bool                             (default false)"
         )
 
     def generate(self, rng: random.Random, params: object) -> list[Problem]:
         # Protocol contravariance — see plus.py for rationale.
         assert isinstance(params, DivisionParams)
-        all_pairs: list[tuple[int, int, int]] = []  # (divisor, quotient, remainder)
-        for d in params.divisors:
-            for q in range(1, params.result_max + 1):
+        all_triples: list[tuple[int, int, int]] = []  # (divisor, quotient, remainder)
+        for d in params.factors:
+            for q in params.factors:
                 if params.with_remainder:
                     for r in range(0, d):
-                        all_pairs.append((d, q, r))
+                        all_triples.append((d, q, r))
                 else:
-                    all_pairs.append((d, q, 0))
-        rng.shuffle(all_pairs)
-        chosen = all_pairs[: params.count]
+                    all_triples.append((d, q, 0))
+        rng.shuffle(all_triples)
+        chosen = all_triples[: params.count]
         problems: list[Problem] = []
         for d, q, r in chosen:
             dividend = d * q + r
@@ -108,32 +99,33 @@ def _parse_bool(raw: str, name: str) -> bool:
     raise ValueError(f"division: {name} must be true|false, got {raw!r}")
 
 
-def _parse_divisor(raw: str) -> tuple[int, ...]:
+def _parse_factors(raw: str) -> tuple[int, ...]:
     raw = raw.strip()
     if "-" in raw:
         parts = raw.split("-")
         if len(parts) != 2:
-            raise ValueError(f"division: divisor malformed range {raw!r}")
+            raise ValueError(f"division: factors malformed range {raw!r}")
         try:
             start, end = int(parts[0]), int(parts[1])
         except ValueError as e:
-            raise ValueError(f"division: divisor range must be ints, got {raw!r}") from e
+            raise ValueError(f"division: factors range must be ints, got {raw!r}") from e
         if start < 1 or end < start:
-            raise ValueError(f"division: divisor must satisfy 1<=start<=end, got {raw!r}")
+            raise ValueError(f"division: factors must satisfy 1<=start<=end, got {raw!r}")
         return tuple(range(start, end + 1))
     try:
         items = tuple(int(x) for x in raw.split(","))
     except ValueError as e:
-        raise ValueError(f"division: divisor must be int, range, or comma list, got {raw!r}") from e
+        raise ValueError(f"division: factors must be int, range, or comma list, got {raw!r}") from e
     if not items or any(x < 1 for x in items):
-        raise ValueError(f"division: divisor entries must be >=1, got {raw!r}")
+        raise ValueError(f"division: factors entries must be >=1, got {raw!r}")
     return items
 
 
 def _capacity(params: DivisionParams) -> int:
     if params.with_remainder:
-        return sum(d * params.result_max for d in params.divisors)
-    return len(params.divisors) * params.result_max
+        # Each (divisor d, quotient q) gives d possible remainders r ∈ [0, d-1].
+        return len(params.factors) * sum(params.factors)
+    return len(params.factors) ** 2
 
 
 register(DivisionGenerator())

@@ -18,9 +18,9 @@ def test_parse_section_spec_no_params():
 
 
 def test_parse_section_spec_single_param():
-    name, params = parse_section_spec("einmaleins:rows=2-9")
+    name, params = parse_section_spec("einmaleins:factors=2-9")
     assert name == "einmaleins"
-    assert params == {"rows": "2-9"}
+    assert params == {"factors": "2-9"}
 
 
 def test_parse_section_spec_rejects_missing_colon():
@@ -189,7 +189,7 @@ def test_build_worksheet_range_not_required_for_einmaleins_only():
         seed=42,
         klasse=None,
         title=None,
-        section_specs=["einmaleins:rows=2-9,count=3"],
+        section_specs=["einmaleins:factors=2-9,count=3"],
         range_=None,
     )
     assert worksheet.range_ is None

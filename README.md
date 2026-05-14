@@ -40,7 +40,7 @@ clearly-labelled sections.
 ```sh
 schulaufgaben generate -o uebung --seed 42 --klasse 2 --range 100 --mix \
     plus:count=15 minus:count=15 \
-    einmaleins:rows=2-9,count=15 division:divisor=2-9,count=15
+    einmaleins:factors=2-9,count=15 division:factors=2-9,count=15
 ```
 
 ### Other subcommands

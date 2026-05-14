@@ -46,8 +46,8 @@ for seed in $(seq "$start_seed" "$end_seed"); do
         --range 100 \
         plus:count=15 \
         minus:count=15 \
-        einmaleins:rows=2-9,count=15 \
-        division:divisor=2-9,count=15 >/dev/null
+        einmaleins:factors=2-9,count=15 \
+        division:factors=2-9,count=15 >/dev/null
     pdfs+=("$out.pdf")
     echo "rendered sheet (seed=$seed)"
 done
