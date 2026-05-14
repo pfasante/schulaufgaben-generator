@@ -85,9 +85,11 @@ def test_generate_rejects_invalid_klasse(capsys: pytest.CaptureFixture[str]):
                 "out",
                 "--seed",
                 "42",
+                "--range",
+                "10",
                 "--klasse",
                 "5",
-                "plus:range=10,count=3",
+                "plus:count=3",
             ]
         )
     assert exc_info.value.code != 0
@@ -100,10 +102,12 @@ def test_build_worksheet_assembles_sections():
         seed=42,
         klasse=2,
         title=None,
-        section_specs=["plus:range=100,count=5", "minus:range=100,count=5"],
+        section_specs=["plus:count=5", "minus:count=5"],
+        range_=100,
     )
     assert worksheet.seed == 42
     assert worksheet.klasse == 2
+    assert worksheet.range_ == 100
     assert len(worksheet.sections) == 2
     assert worksheet.sections[0].type == "plus"
     assert worksheet.sections[0].title == "Plus"
@@ -118,7 +122,8 @@ def test_build_worksheet_default_title_single_section():
         seed=42,
         klasse=None,
         title=None,
-        section_specs=["plus:range=10,count=3"],
+        section_specs=["plus:count=3"],
+        range_=10,
     )
     assert "Plus" in worksheet.title
 
@@ -128,7 +133,8 @@ def test_build_worksheet_default_title_multi_section():
         seed=42,
         klasse=2,
         title=None,
-        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        section_specs=["plus:count=3", "minus:count=3"],
+        range_=10,
     )
     assert "Plus" in worksheet.title and "Minus" in worksheet.title
 
@@ -138,7 +144,8 @@ def test_build_worksheet_explicit_title_used_verbatim():
         seed=42,
         klasse=2,
         title="Übung 14",
-        section_specs=["plus:range=10,count=3"],
+        section_specs=["plus:count=3"],
+        range_=10,
     )
     assert worksheet.title == "Übung 14"
 
@@ -149,8 +156,55 @@ def test_build_worksheet_unknown_section_type_errors():
             seed=42,
             klasse=None,
             title=None,
-            section_specs=["addition:range=10,count=3"],
+            section_specs=["addition:count=3"],
+            range_=10,
         )
+
+
+def test_build_worksheet_rejects_range_in_section_spec():
+    with pytest.raises(SectionSpecError, match="'range' is no longer accepted"):
+        build_worksheet(
+            seed=42,
+            klasse=None,
+            title=None,
+            section_specs=["plus:range=100,count=3"],
+            range_=100,
+        )
+
+
+def test_build_worksheet_requires_range_when_plus_or_minus_present():
+    with pytest.raises(SectionSpecError, match="require --range"):
+        build_worksheet(
+            seed=42,
+            klasse=None,
+            title=None,
+            section_specs=["plus:count=3"],
+            range_=None,
+        )
+
+
+def test_build_worksheet_range_not_required_for_einmaleins_only():
+    # No plus/minus → --range may be omitted.
+    worksheet = build_worksheet(
+        seed=42,
+        klasse=None,
+        title=None,
+        section_specs=["einmaleins:rows=2-9,count=3"],
+        range_=None,
+    )
+    assert worksheet.range_ is None
+    assert len(worksheet.sections) == 1
+
+
+def test_build_worksheet_stores_range_on_worksheet():
+    worksheet = build_worksheet(
+        seed=42,
+        klasse=2,
+        title=None,
+        section_specs=["plus:count=3"],
+        range_=100,
+    )
+    assert worksheet.range_ == 100
 
 
 @pytest.mark.requires_typst
@@ -165,7 +219,9 @@ def test_generate_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             "42",
             "--klasse",
             "2",
-            "plus:range=100,count=4",
+            "--range",
+            "100",
+            "plus:count=4",
         ]
     )
     assert rc == 0
@@ -174,6 +230,7 @@ def test_generate_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 # Lost-section-spec detection (regression for the obsidian TODO).
+
 
 def test_lost_section_spec_emits_helpful_error(capsys: pytest.CaptureFixture[str]):
     # Reproduce the shell-splitting bug: unquoted `-o foo-`date`` produces
@@ -190,8 +247,10 @@ def test_lost_section_spec_emits_helpful_error(capsys: pytest.CaptureFixture[str
             "b",
             "--klasse",
             "2",
-            "plus:range=10,count=3",
-            "minus:range=10,count=3",
+            "--range",
+            "10",
+            "plus:count=3",
+            "minus:count=3",
         ]
     )
     assert rc != 0
@@ -210,20 +269,22 @@ def test_unknown_args_without_section_specs_falls_through_to_argparse(
     # the user gets argparse's default 'unrecognized arguments' error
     # (via parser.error → SystemExit).
     with pytest.raises(SystemExit):
-        main(["generate", "--klasse", "2", "--bogus-typo", "plus:range=10,count=3"])
+        main(["generate", "--klasse", "2", "--range", "10", "--bogus-typo", "plus:count=3"])
     err = capsys.readouterr().err.lower()
     assert "unrecognized" in err or "bogus" in err
 
 
 # --mix flag: merge all sections into one randomly-ordered list, no headings.
 
+
 def test_build_worksheet_mix_combines_into_single_section():
     ws = build_worksheet(
         seed=42,
         klasse=2,
         title=None,
-        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        section_specs=["plus:count=3", "minus:count=3"],
         mix=True,
+        range_=10,
     )
     assert len(ws.sections) == 1
     assert len(ws.sections[0].problems) == 6
@@ -239,8 +300,9 @@ def test_build_worksheet_mix_default_title():
         seed=42,
         klasse=2,
         title=None,
-        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        section_specs=["plus:count=3", "minus:count=3"],
         mix=True,
+        range_=10,
     )
     assert ws.title == "Gemischt"
 
@@ -250,21 +312,22 @@ def test_build_worksheet_mix_explicit_title_used():
         seed=42,
         klasse=2,
         title="Übung 1",
-        section_specs=["plus:range=10,count=3", "minus:range=10,count=3"],
+        section_specs=["plus:count=3", "minus:count=3"],
         mix=True,
+        range_=10,
     )
     assert ws.title == "Übung 1"
 
 
 def test_build_worksheet_mix_actually_shuffles():
     # Same problems, different order between mix=False (concatenated) and mix=True.
-    specs = ["plus:range=100,count=10", "minus:range=100,count=10"]
+    specs = ["plus:count=10", "minus:count=10"]
     no_mix = build_worksheet(
-        seed=42, klasse=2, title=None, section_specs=specs, mix=False
+        seed=42, klasse=2, title=None, section_specs=specs, mix=False, range_=100
     )
     no_mix_order = [p.prompt for s in no_mix.sections for p in s.problems]
     mixed = build_worksheet(
-        seed=42, klasse=2, title=None, section_specs=specs, mix=True
+        seed=42, klasse=2, title=None, section_specs=specs, mix=True, range_=100
     )
     mixed_order = [p.prompt for p in mixed.sections[0].problems]
     assert sorted(no_mix_order) == sorted(mixed_order)
@@ -272,21 +335,17 @@ def test_build_worksheet_mix_actually_shuffles():
 
 
 def test_build_worksheet_mix_deterministic():
-    specs = ["plus:range=10,count=5", "minus:range=10,count=5"]
-    a = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True)
-    b = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True)
+    specs = ["plus:count=5", "minus:count=5"]
+    a = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True, range_=10)
+    b = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True, range_=10)
     assert a == b
 
 
 def test_build_worksheet_mix_with_single_section_is_passthrough():
     # mix=True with only one section spec has nothing to mix; output equals mix=False.
-    specs = ["plus:range=10,count=3"]
+    specs = ["plus:count=3"]
     no_mix = build_worksheet(
-        seed=42, klasse=2, title=None, section_specs=specs, mix=False
+        seed=42, klasse=2, title=None, section_specs=specs, mix=False, range_=10
     )
-    mixed = build_worksheet(
-        seed=42, klasse=2, title=None, section_specs=specs, mix=True
-    )
+    mixed = build_worksheet(seed=42, klasse=2, title=None, section_specs=specs, mix=True, range_=10)
     assert no_mix == mixed
-
-

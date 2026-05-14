@@ -15,6 +15,13 @@ SECTION_TITLES = {
     "division": "Geteilt",
 }
 
+# Generator types that consume the worksheet-wide --range value via injection
+# rather than accepting a per-spec range= parameter.
+_RANGE_AWARE_TYPES = frozenset({"plus", "minus"})
+
+# Valid values for --range (must match plus.VALID_RANGES / minus.VALID_RANGES).
+VALID_RANGES = (10, 20, 100, 1000)
+
 # Section specs always start with a generator-name-shaped token (lowercase
 # letters, underscores, or hyphens) followed by ':'. This is distinctive enough
 # to discriminate from typical typos or shell-split values like timestamps
@@ -54,11 +61,25 @@ def build_worksheet(
     title: str | None,
     section_specs: list[str],
     mix: bool = False,
+    range_: int | None = None,
 ) -> Worksheet:
     rng = random.Random(seed)
     sections: list[Section] = []
     for raw in section_specs:
         type_, raw_params = parse_section_spec(raw)
+        if type_ in _RANGE_AWARE_TYPES:
+            if "range" in raw_params:
+                raise SectionSpecError(
+                    f"section {type_!r}: 'range' is no longer accepted in section "
+                    "specs; pass it once via --range N (applies to all plus/minus "
+                    "sections in this worksheet)"
+                )
+            if range_ is None:
+                raise SectionSpecError(
+                    f"section {type_!r}: plus/minus sections require --range N at "
+                    f"the CLI level (choices: {list(VALID_RANGES)})"
+                )
+            raw_params = {"range": str(range_), **raw_params}
         gen = get(type_)
         params = gen.parse_params(raw_params)
         problems = gen.generate(rng, params)
@@ -75,7 +96,13 @@ def build_worksheet(
         sections = [Section(type="mix", title="Gemischt", problems=all_problems)]
     if title is None:
         title = " · ".join(s.title or s.type for s in sections)
-    return Worksheet(title=title, klasse=klasse, sections=sections, seed=seed)
+    return Worksheet(
+        title=title,
+        klasse=klasse,
+        sections=sections,
+        seed=seed,
+        range_=range_,
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -107,6 +134,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="grade level 1..4 (controls font size and column count)",
     )
     gen_p.add_argument("--title", default=None, help="optional sheet title")
+    gen_p.add_argument(
+        "--range",
+        dest="range_",
+        type=int,
+        default=None,
+        choices=VALID_RANGES,
+        help=(
+            "operand range for plus/minus problems (one of 10|20|100|1000). "
+            "Applies to every plus/minus section in the worksheet; section "
+            "specs must not contain their own range= value."
+        ),
+    )
     gen_p.add_argument(
         "--mix",
         action="store_true",
@@ -159,6 +198,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             title=args.title,
             section_specs=args.sections,
             mix=args.mix,
+            range_=args.range_,
         )
     except (SectionSpecError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
@@ -196,8 +236,7 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             print(
-                '  Quote the value, e.g.  -o "name with spaces"  or  '
-                '-o "$(date +%Y-%m-%d)"',
+                '  Quote the value, e.g.  -o "name with spaces"  or  -o "$(date +%Y-%m-%d)"',
                 file=sys.stderr,
             )
             return 2

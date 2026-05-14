@@ -21,3 +21,6 @@ class Worksheet:
     klasse: int | None
     sections: list[Section]
     seed: int
+    # Worksheet-wide operand range for plus/minus sections; None when not applicable
+    # (e.g., the worksheet has only einmaleins/division sections).
+    range_: int | None = None

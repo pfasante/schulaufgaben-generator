@@ -43,8 +43,9 @@ for seed in $(seq "$start_seed" "$end_seed"); do
         -o "$out" \
         --seed "$seed" \
         --klasse "$klasse" \
-        plus:range=100,count=15 \
-        minus:range=100,count=15 \
+        --range 100 \
+        plus:count=15 \
+        minus:count=15 \
         einmaleins:rows=2-9,count=15 \
         division:divisor=2-9,count=15 >/dev/null
     pdfs+=("$out.pdf")

@@ -16,12 +16,20 @@ typst --version    # confirm typst is available
 ## Usage
 
 ```sh
-schulaufgaben generate -o klasse2-uebung --seed 42 --klasse 2 \
-    plus:range=100,count=15,carry=mixed \
-    minus:range=100,count=15,borrow=mixed
+schulaufgaben generate -o klasse2-uebung --seed 42 --klasse 2 --range 100 \
+    plus:count=15,carry=mixed \
+    minus:count=15,borrow=mixed
 ```
 
 Produces `klasse2-uebung.pdf` (blank) and `klasse2-uebung-loesungen.pdf` (filled).
+
+### `--range`
+
+`--range N` (one of `10|20|100|1000`) is required when the worksheet contains any
+plus or minus section, and it applies to every such section. Per-section
+`range=` is no longer accepted — pass it once at the CLI level so the whole
+worksheet shares one operand range (and the template can size operand columns
+accordingly).
 
 ### `--mix`
 
@@ -30,8 +38,8 @@ section headings. Useful when you want one combined practice sheet rather than
 clearly-labelled sections.
 
 ```sh
-schulaufgaben generate -o uebung --seed 42 --klasse 2 --mix \
-    plus:range=100,count=15 minus:range=100,count=15 \
+schulaufgaben generate -o uebung --seed 42 --klasse 2 --range 100 --mix \
+    plus:count=15 minus:count=15 \
     einmaleins:rows=2-9,count=15 division:divisor=2-9,count=15
 ```
 
