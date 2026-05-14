@@ -1,6 +1,6 @@
 [project]
 name = "schulaufgaben-generator"
-version = "0.1.0"
+version = "0.2.0"
 description = "Generates Grundschule (Klasse 1-4) arithmetic worksheets as paired PDFs"
 requires-python = ">=3.12"
 dependencies = []
