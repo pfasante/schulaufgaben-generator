@@ -77,11 +77,18 @@ class MinusGenerator:
         for _ in range(max_attempts):
             if len(problems) >= params.count:
                 break
+            # Sample both operands uniformly in [0, range] and reject pairs
+            # that violate the negative-results constraint. This yields a
+            # uniform joint distribution over valid pairs. The previous
+            # approach (sampling b in [0, a] when negative_results=false)
+            # biased the joint: large-a pairs were over-represented because
+            # P(a) was forced uniform regardless of how few valid b's
+            # remained.
             a = rng.randint(0, params.range_)
-            b = rng.randint(0, params.range_ if params.negative_results else a)
-            if (a, b) in seen:
-                continue
+            b = rng.randint(0, params.range_)
             if not params.negative_results and a < b:
+                continue
+            if (a, b) in seen:
                 continue
             if not _borrow_matches(a, b, params.borrow):
                 continue

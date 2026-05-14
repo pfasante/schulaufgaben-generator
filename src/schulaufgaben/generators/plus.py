@@ -67,8 +67,16 @@ class PlusGenerator:
         for _ in range(max_attempts):
             if len(problems) >= params.count:
                 break
+            # Sample both operands uniformly in [0, range] and reject pairs
+            # that violate a + b <= range. This yields a uniform distribution
+            # over the triangle of valid pairs. The previous approach
+            # (sampling b in [0, range - a] after a) biased the joint:
+            # large-a / small-b pairs were over-represented because P(a) was
+            # forced uniform regardless of how few valid b's remained.
             a = rng.randint(0, params.range_)
-            b = rng.randint(0, params.range_ - a)
+            b = rng.randint(0, params.range_)
+            if a + b > params.range_:
+                continue
             if (a, b) in seen:
                 continue
             if not _carry_matches(a, b, params.carry):
