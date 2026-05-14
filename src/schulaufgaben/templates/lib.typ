@@ -35,26 +35,36 @@
   align(right)[#text(size: 0.7em, fill: gray)[generated with schulaufgaben-generator · seed=#seed · #generated]]
 }
 
-// Each cell is a (1fr, auto, 1fr) sub-grid: the prompt is right-aligned to its
-// column's right edge, the `=` sits in a tight middle column, and the answer
-// space is left-aligned. Because the parent problem-grid uses equal-width
-// columns, identical sub-grids in every cell make the `=` line up across rows
-// and across sections sharing the same klasse.
+// Each cell is a 5-column sub-grid: right-aligned left operand, centred
+// operator, right-aligned right operand, `=`, then the answer / blank.
+// Splitting the prompt on its two spaces (canonical "a OP b" format with
+// space-padded operator) lets the operator and equals signs line up
+// across every row, not just the `=`. Right-aligning both operands gives
+// place-value alignment — digits stack by units / tens / hundreds, which
+// matches how teachers handwrite practice sets.
 //
 // The blank answer slot is a box whose explicit `height: 0.75em` keeps its
 // bottom edge near the row's text baseline instead of the descender, so the
 // stroke aligns with the bottom of the `=` glyph rather than dropping below it.
 #let problem-cell(prompt, answer-text, with-answers) = {
+  // Don't shadow Typst's built-in `left` / `right` alignment keywords —
+  // use `lhs` / `rhs` for the operand strings.
+  let parts = prompt.split(" ")
+  let lhs = parts.at(0)
+  let op = parts.at(1)
+  let rhs = parts.at(2)
   let answer-content = if with-answers {
     [#answer-text]
   } else {
     box(width: 3em, height: 0.75em, stroke: (bottom: 0.5pt))
   }
   grid(
-    columns: (1fr, auto, 1fr),
+    columns: (1fr, auto, 1fr, auto, 1fr),
     column-gutter: 0.4em,
-    align: (right + horizon, center + horizon, left + horizon),
-    [#prompt],
+    align: (right + horizon, center + horizon, right + horizon, center + horizon, left + horizon),
+    [#lhs],
+    [#op],
+    [#rhs],
     [=],
     answer-content,
   )
