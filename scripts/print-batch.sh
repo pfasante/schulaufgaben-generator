@@ -1,32 +1,61 @@
 #!/usr/bin/env bash
 # Generate N Grundschule math worksheets and print just the worksheets
-# (not the Lösungen) to the HP LaserJet via CUPS.
-#
-# Usage:  scripts/print-batch.sh [--duplex] [count] [klasse] [start-seed]
-#         scripts/print-batch.sh                  # 5 sheets, klasse 2, seeds 1..5
-#         scripts/print-batch.sh 10               # 10 sheets, klasse 2, seeds 1..10
-#         scripts/print-batch.sh 5 3              # 5 sheets, klasse 3, seeds 1..5
-#         scripts/print-batch.sh 5 2 100          # 5 sheets, klasse 2, seeds 100..104
-#         scripts/print-batch.sh --duplex 10      # 10 sheets on 5 physical sheets, two-sided
-#
-# Re-running with the same start-seed reproduces the same sheets (the
-# generator is fully deterministic per seed). Bump start-seed to avoid
-# matching previously-printed sets. The Lösungen PDFs are generated
-# alongside but discarded via tempdir cleanup.
-#
-# --duplex combines all rendered worksheets into one PDF via pdfunite and
-# sends a single duplex print job (sides=two-sided-long-edge). Result: two
-# different worksheets per physical sheet of paper, halving paper usage at
-# the cost of one combined print job. Without --duplex each worksheet is
-# printed as its own single-sided job (the original behaviour).
+# (not the Lösungen) to the HP LaserJet via CUPS. Run with -h for usage.
 
 set -euo pipefail
 
+usage() {
+    cat <<'EOF'
+Usage: scripts/print-batch.sh [--duplex] [-h|--help] [count] [klasse] [start-seed]
+
+Generate N Grundschule math worksheets and print just the worksheets
+(not the Lösungen) to the HP LaserJet via CUPS.
+
+Re-running with the same start-seed reproduces the same sheets (the
+generator is fully deterministic per seed). Bump start-seed to avoid
+matching previously-printed sets. The Lösungen PDFs are generated
+alongside but discarded via tempdir cleanup.
+
+Options:
+  -h, --help    show this help and exit
+  --duplex      combine all rendered worksheets into one PDF (via
+                pdfunite) and send a single duplex print job
+                (sides=two-sided-long-edge). Result: two different
+                worksheets per physical sheet of paper, halving paper
+                usage. Without --duplex each worksheet is printed as
+                its own single-sided job.
+
+Positional args (defaults in brackets):
+  count       [5]   number of worksheets to generate
+  klasse      [2]   grade level 1..4 (controls font size and column count)
+  start-seed  [1]   seed for the first worksheet; subsequent worksheets
+                    use start-seed+1, start-seed+2, ...
+
+Examples:
+  scripts/print-batch.sh                  # 5 sheets, klasse 2, seeds 1..5
+  scripts/print-batch.sh 10               # 10 sheets, klasse 2, seeds 1..10
+  scripts/print-batch.sh 5 3              # 5 sheets, klasse 3, seeds 1..5
+  scripts/print-batch.sh 5 2 100          # 5 sheets, klasse 2, seeds 100..104
+  scripts/print-batch.sh --duplex 10      # 10 sheets on 5 physical sheets, two-sided
+EOF
+}
+
 duplex=false
-if [ "${1:-}" = "--duplex" ]; then
-    duplex=true
-    shift
-fi
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --duplex)
+            duplex=true
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
 
 count="${1:-5}"
 klasse="${2:-2}"
